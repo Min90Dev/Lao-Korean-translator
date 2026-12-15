@@ -1,0 +1,80 @@
+name: 앱 빌드 (APK · IPA)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx cap sync android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk hanla-translator.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hanla-translator-apk
+          path: hanla-translator.apk
+
+  ios:
+    name: iOS IPA (서명 안 됨)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx cap sync ios
+      - name: Build unsigned app
+        run: |
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Package IPA
+        run: |
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -1)
+          echo "app: $APP"; ls "$APP/PlugIns" || true
+          mkdir -p Payload && cp -R "$APP" Payload/
+          zip -qry hanla-translator-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hanla-translator-ipa
+          path: hanla-translator-unsigned.ipa
+
+  release:
+    name: 릴리스에 올리기
+    needs: [android, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="build-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" hanla-translator.apk hanla-translator-unsigned.ipa \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "한·라 번역 빌드 ${GITHUB_RUN_NUMBER}" \
+            --notes "APK: 안드로이드에 바로 설치(디버그 서명). IPA: 서명되지 않음, 아이폰에 설치하려면 Apple 서명이 필요합니다."

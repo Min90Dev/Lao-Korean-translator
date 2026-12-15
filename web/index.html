@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>한·라 번역</title>
+<meta name="description" content="인터넷 없이 한국어와 라오스어를 텍스트와 음성으로 번역하는 앱">
+<meta name="theme-color" content="#0f2a5c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+@font-face{font-family:"Noto Sans Lao";font-weight:400;font-display:swap;src:url(fonts/noto-sans-lao-lao-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Noto Sans Lao";font-weight:700;font-display:swap;src:url(fonts/noto-sans-lao-lao-700-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0b1020);--surf:light-dark(#f1f3f8,#151b2e);--surf2:light-dark(#e6e9f2,#1e2640);
+  --ink:light-dark(#121826,#e9ecf5);--mute:light-dark(#5b6478,#9aa3b8);--line:light-dark(#d9deea,#2a3350);
+  --navy:#0f2a5c;--navy2:#173a7a;--red:#d0102a;--ok:light-dark(#11804a,#3fd18a);--warn:light-dark(#a05a00,#ffb547);
+  --ko:#0f4fbf;--lo:#c8102e;
+  --font:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic","Noto Sans Lao","Phetsarath OT",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);overflow-x:clip;display:flex;flex-direction:column}
+:lang(lo),.lo-t{font-family:"Noto Sans Lao","Phetsarath OT",var(--font);line-height:1.7}
+button,select,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--surf2)}
+button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #5b8cff;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.primary{background:var(--red);color:#fff;font-weight:700}
+.ghost{background:transparent;border:1px solid var(--line)}
+header{background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:1100px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;letter-spacing:-.01em;margin-right:auto}
+.brand svg{flex:none}
+.pill{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border-radius:999px;padding:6px 12px;font-size:14px}
+.dot{width:10px;height:10px;border-radius:50%;background:#ffb547;flex:none}
+.pill.ok .dot{background:#3fd18a}.pill.off .dot{background:#9aa3b8}
+.seg{display:inline-flex;background:rgba(255,255,255,.12);border-radius:12px;padding:3px}
+.seg button{background:transparent;color:#fff;min-height:38px;padding:0 12px;border-radius:9px;font-size:15px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--navy);font-weight:700}
+nav{display:flex;gap:4px;max-width:1100px;margin:10px auto 0}
+nav button{flex:1;background:transparent;color:#c9d4f0;border-radius:12px 12px 0 0;font-weight:600;min-height:48px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{flex:1;width:100%;max-width:1100px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:flex;flex-direction:column}
+section{display:none;flex:1;flex-direction:column;gap:14px}
+section.on{display:flex}
+.banner{background:light-dark(#fff4e0,#33260f);color:var(--warn);border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.banner button{background:var(--warn);color:light-dark(#fff,#1b1200);min-height:38px}
+.hidden{display:none!important}
+/* 텍스트 */
+.langbar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}
+.lang{font-weight:800;font-size:18px;padding:10px 14px;border-radius:12px;color:#fff;text-align:center}
+.lang.ko{background:var(--ko)}.lang.lo{background:var(--lo)}
+#swap{width:52px;padding:0;background:var(--surf2);font-size:22px}
+.panes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;flex:1;min-height:260px}
+@media(max-width:700px){.panes{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(160px,1fr) minmax(160px,1fr)}}
+textarea,.out{width:100%;height:100%;min-height:160px;border-radius:16px;padding:16px;font-size:20px;line-height:1.6;border:1px solid var(--line);background:var(--surf);resize:none;white-space:pre-wrap;overflow:auto}
+.out{background:var(--bg);border:2px solid var(--line)}
+.out.busy{color:var(--mute)}
+.out:empty::before{content:attr(data-ph);color:var(--mute)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row .sp{flex:1}
+label.tog{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+label.tog input{width:22px;height:22px;accent-color:var(--red)}
+/* 음성 */
+.log{flex:1;min-height:240px;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:4px 2px}
+.empty{margin:auto;text-align:center;color:var(--mute);max-width:420px}
+.msg{border-radius:16px;padding:12px 14px;background:var(--surf);border-left:6px solid var(--ko);max-width:86%}
+.msg.lo{border-left-color:var(--lo);align-self:flex-end}
+.msg .src{font-size:16px;color:var(--mute)}
+.msg .src.part{font-style:italic}
+.msg .tr{font-size:22px;font-weight:600;margin-top:4px}
+.msg .tr.wait{color:var(--mute);font-weight:400;font-size:16px}
+.msg .act{display:flex;gap:6px;margin-top:6px}
+.msg .act button{min-height:36px;padding:0 10px;font-size:14px;background:var(--surf2)}
+.mics{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.mic{min-height:92px;border-radius:20px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:20px;font-weight:800;position:relative;overflow:hidden}
+.mic small{font-weight:500;font-size:14px;opacity:.9}
+.mic.ko{background:var(--ko)}.mic.lo{background:var(--lo)}
+.mic .lvl{position:absolute;left:0;bottom:0;height:6px;background:rgba(255,255,255,.8);width:0;transition:width .08s}
+.mic.rec{box-shadow:0 0 0 4px var(--bg),0 0 0 8px currentColor;animation:pulse 1.4s infinite}
+.mic.ko.rec{color:var(--ko)}.mic.lo.rec{color:var(--lo)}
+.mic.rec span,.mic.rec small{color:#fff}
+@keyframes pulse{50%{box-shadow:0 0 0 4px var(--bg),0 0 0 12px currentColor}}
+@media(prefers-reduced-motion:reduce){.mic.rec{animation:none}.mic .lvl{transition:none}}
+.vstate{min-height:24px;color:var(--mute);text-align:center;font-size:15px}
+/* 설정 */
+.hero{background:var(--navy);color:#fff;border-radius:20px;padding:20px;display:grid;gap:8px}
+.hero h2{margin:0;font-size:clamp(22px,4vw,32px);line-height:1.15}
+.hero p{margin:0;color:#d4dcf2}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.card{background:var(--surf);border-radius:16px;padding:16px;display:grid;gap:8px}
+.card h3{margin:0;font-size:18px}
+.card .meta{display:flex;justify-content:space-between;gap:8px;color:var(--mute);font-size:14px;flex-wrap:wrap}
+.bar{height:10px;border-radius:6px;background:var(--surf2);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
+.card.ready .bar i{background:var(--ok)}
+.st{font-weight:700}.card.ready .st{color:var(--ok)}.card.err .st{color:var(--red)}
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+.opts label{display:inline-flex;align-items:center;gap:6px;background:var(--surf2);border-radius:10px;padding:8px 12px;cursor:pointer;min-height:44px}
+.opts input{accent-color:var(--red);width:18px;height:18px}
+.info{background:var(--surf);border-radius:16px;padding:16px;display:grid;gap:6px}
+.info h3{margin:0 0 4px;font-size:17px}
+.info ul{margin:0;padding-inline-start:20px}
+.kv{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.kv b{font-weight:600}
+dialog{border:0;border-radius:16px;padding:20px;background:var(--bg);color:var(--ink);max-width:min(92vw,420px)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#121826;color:#fff;padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#fff"/><path d="M14 20h22a6 6 0 0 1 6 6v8a6 6 0 0 1-6 6H26l-8 7v-7h-4a6 6 0 0 1-6-6v-8a6 6 0 0 1 6-6z" fill="#0f4fbf"/><path d="M50 28h-4v10a8 8 0 0 1-8 8h-6v2a6 6 0 0 0 6 6h6l8 6v-6a6 6 0 0 0 6-6v-14a6 6 0 0 0-6-6z" fill="#c8102e"/></svg>
+      <span data-i="appName">한·라 번역</span>
+    </div>
+    <span id="status" class="pill" role="status"><span class="dot"></span><span id="statusText">…</span></span>
+    <div class="seg" role="group" aria-label="UI">
+      <button id="uiKo" aria-pressed="true">한국어</button>
+      <button id="uiLo" aria-pressed="false" class="lo-t">ລາວ</button>
+    </div>
+  </div>
+  <nav role="tablist">
+    <button role="tab" id="t-text" aria-selected="true" data-tab="text" data-i="tabText">텍스트</button>
+    <button role="tab" id="t-voice" aria-selected="false" data-tab="voice" data-i="tabVoice">음성 대화</button>
+    <button role="tab" id="t-setup" aria-selected="false" data-tab="setup" data-i="tabSetup">다운로드·설정</button>
+  </nav>
+</header>
+
+<main>
+  <div id="needBanner" class="banner hidden"><span data-i="needModels">먼저 모델을 받아 주세요.</span><button data-goto="setup" data-i="goSetup">받으러 가기</button></div>
+  <div id="httpsBanner" class="banner hidden"><span data-i="needHttps"></span></div>
+
+  <section id="s-text" class="on" role="tabpanel" aria-labelledby="t-text">
+    <div class="langbar">
+      <div id="srcName" class="lang ko">한국어</div>
+      <button id="swap" aria-label="swap">⇄</button>
+      <div id="tgtName" class="lang lo lo-t">ພາສາລາວ</div>
+    </div>
+    <div class="panes">
+      <textarea id="src" spellcheck="false"></textarea>
+      <div id="out" class="out" aria-live="polite"></div>
+    </div>
+    <div class="row">
+      <label class="tog"><input type="checkbox" id="auto" checked><span data-i="autoTranslate">입력하면 바로 번역</span></label>
+      <span class="sp"></span>
+      <button id="clear" class="ghost" data-i="clear">지우기</button>
+      <button id="copy" class="ghost" data-i="copy">복사</button>
+      <button id="say" class="ghost" data-i="speak">읽어주기</button>
+      <button id="go" class="primary" data-i="translate">번역</button>
+    </div>
+  </section>
+
+  <section id="s-voice" role="tabpanel" aria-labelledby="t-voice">
+    <div class="row">
+      <label class="tog"><input type="checkbox" id="autoSpeak"><span data-i="autoSpeak">번역 자동으로 읽기</span></label>
+      <label class="tog"><input type="checkbox" id="partials" checked><span data-i="partialOn">말하는 중에도 미리 보기</span></label>
+      <span class="sp"></span>
+      <button id="clearLog" class="ghost" data-i="clearLog">대화 지우기</button>
+    </div>
+    <div id="log" class="log"><p class="empty" data-i="emptyVoice"></p></div>
+    <div id="vstate" class="vstate" aria-live="polite"></div>
+    <div class="mics">
+      <button class="mic ko" data-lang="ko"><span>한국어 · 말하기</span><small data-i="tapToTalk">눌러서 시작</small><i class="lvl"></i></button>
+      <button class="mic lo" data-lang="lo"><span class="lo-t">ພາສາລາວ · ເວົ້າ</span><small data-i="tapToTalk">눌러서 시작</small><i class="lvl"></i></button>
+    </div>
+  </section>
+
+  <section id="s-setup" role="tabpanel" aria-labelledby="t-setup">
+    <div class="hero">
+      <h2 data-i="setupTitle">한 번만 받으면 인터넷 없이 써요</h2>
+      <p data-i="setupBody"></p>
+      <div class="row"><button id="dlAll" class="primary" data-i="downloadAll">모두 받기</button><span id="dlTotal"></span></div>
+    </div>
+    <div class="cards">
+      <div class="card" id="c-mt">
+        <h3 data-i="mtName">번역 모델</h3>
+        <div data-i="mtDesc"></div>
+        <div class="meta"><span class="st" id="st-mt">-</span><span id="sz-mt">≈ 900 MB</span></div>
+        <div class="bar"><i id="bar-mt"></i></div>
+        <div class="row"><button id="dl-mt" data-i="download">받기</button><button id="rm-mt" class="ghost" data-i="delete">삭제</button></div>
+      </div>
+      <div class="card" id="c-asr">
+        <h3 data-i="asrName">음성 인식 모델</h3>
+        <div data-i="asrDesc"></div>
+        <div class="opts" role="radiogroup">
+          <label><input type="radio" name="asrsize" value="small"><span data-i="small"></span></label>
+          <label><input type="radio" name="asrsize" value="base"><span data-i="base"></span></label>
+        </div>
+        <div class="meta"><span class="st" id="st-asr">-</span><span id="sz-asr"></span></div>
+        <div class="bar"><i id="bar-asr"></i></div>
+        <div class="row"><button id="dl-asr" data-i="download">받기</button><button id="rm-asr" class="ghost" data-i="delete">삭제</button></div>
+      </div>
+    </div>
+    <div class="info">
+      <h3 data-i="deviceTitle">이 기기</h3>
+      <div class="kv"><span data-i="storage">저장 공간</span><b id="storage">-</b></div>
+      <div class="kv"><span data-i="protect">보호</span><b id="persist">-</b></div>
+      <div class="kv"><span data-i="voiceKo">한국어 읽기 음성</span><b id="vKo">-</b></div>
+      <div class="kv"><span data-i="voiceLo">라오스어 읽기 음성</span><b id="vLo">-</b></div>
+      <div class="kv"><span data-i="speed">계산 방식</span><b id="threads">-</b></div>
+      <p id="installHint" data-i="installHint" style="margin:6px 0 0"></p>
+      <div class="row"><button id="install" class="hidden" data-i="install">앱 설치</button></div>
+    </div>
+    <div class="info">
+      <h3 data-i="limits">알아둘 점</h3>
+      <ul><li data-i="limit1"></li><li data-i="limit2"></li><li data-i="limit3"></li><li data-i="limit4"></li></ul>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg"><p id="dlgText"></p><div class="row"><span class="sp"></span><button id="dlgNo" class="ghost" data-i="no">아니요</button><button id="dlgYes" class="primary" data-i="yes">네</button></div></dialog>
+<div id="toast" class="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

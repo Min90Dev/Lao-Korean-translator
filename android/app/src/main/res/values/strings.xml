@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">한·라 번역</string>
+    <string name="title_activity_main">한·라 번역</string>
+    <string name="package_name">app.hanla.translator</string>
+    <string name="custom_url_scheme">app.hanla.translator</string>
+    <string name="widget_name">한·라 번역 바로가기</string>
+    <string name="widget_desc">한국어·라오스어 말하기와 글 번역을 바로 시작해요</string>
+    <string name="widget_ko">🎤 한국어</string>
+    <string name="widget_lo">🎤 ລາວ</string>
+    <string name="widget_text">글 번역</string>
+    <string name="widget_empty">번역하면 마지막 결과가 여기에 보여요 · ຜົນການແປຫຼ້າສຸດຈະສະແດງຢູ່ນີ້</string>
+</resources>
